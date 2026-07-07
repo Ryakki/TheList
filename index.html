@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0f0f10">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>The List</title>
+<style>
+  :root{
+    --bg:#0f0f10; --bg2:#17171a; --card:#151517; --card-hi:#26262b;
+    --line:#b8911f; --text:#efe9dc; --muted:#98928a; --faint:#6a6355;
+    --accent:#ffc91e; --accent-ink:#171200; --stripe:#17140a;
+    --serif:Georgia,'Times New Roman',serif;
+    --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);
+    color:var(--text); font-family:var(--sans);
+    font-size:16px; line-height:1.45; min-height:100vh;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .wrap{max-width:640px; margin:0 auto; padding:20px 16px 120px}
+
+  /* ---- header ---- */
+  header{display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:4px}
+  h1{font-family:var(--serif); font-weight:400; font-size:30px; letter-spacing:.3px; margin:0}
+  h1 em{font-style:italic; color:var(--accent)}
+  .tally{font-size:12.5px; color:var(--muted); white-space:nowrap; text-align:right; line-height:1.3}
+  .tally b{color:var(--text); font-weight:600}
+
+  /* ---- add bar ---- */
+  .add{margin-top:18px; background:var(--bg2); border:1px solid var(--line); border-radius:16px; padding:12px}
+  .add-row{display:flex; gap:8px}
+  input[type=text]{
+    flex:1; min-width:0; background:transparent; border:none; color:var(--text);
+    font-family:var(--sans); font-size:16px; padding:8px 4px;
+  }
+  input::placeholder{color:var(--faint)}
+  input:focus{outline:none}
+  .btn{
+    border:none; border-radius:11px; font-family:var(--sans); font-size:15px; font-weight:600;
+    padding:10px 16px; cursor:pointer; transition:transform .08s ease, opacity .15s ease;
+  }
+  .btn:active{transform:scale(.96)}
+  .btn-add{
+    background:linear-gradient(180deg,#ffdb4d 0%,#ffbe12 100%);
+    color:var(--accent-ink); font-weight:700; padding:11px 20px;
+    box-shadow:0 2px 0 #a5760c, 0 6px 18px rgba(255,201,30,.38);
+  }
+  .btn-add:active{box-shadow:0 1px 0 #a5760c, 0 3px 10px rgba(255,201,30,.30)}
+  .btn-add:disabled{opacity:.4; cursor:default}
+  .note-in{
+    width:100%; margin-top:6px; background:transparent; border:none; color:var(--muted);
+    font-size:13.5px; font-family:var(--sans); padding:2px 4px;
+  }
+  .note-in:focus{outline:none; color:var(--text)}
+  .type-pick{display:flex; flex-wrap:wrap; gap:6px; margin-top:10px}
+  .tp{
+    border:1px solid var(--line); background:transparent; color:var(--muted);
+    font-size:12.5px; font-family:var(--sans); padding:5px 11px; border-radius:20px; cursor:pointer;
+    display:flex; align-items:center; gap:6px; transition:background .12s ease,color .12s ease,border-color .12s ease;
+  }
+  .tp .dot{width:8px; height:8px; border-radius:50%}
+  .tp[aria-pressed=true]{color:var(--accent-ink); border-color:transparent; font-weight:600}
+
+  /* ---- controls: search + filters + view toggle ---- */
+  .controls{margin-top:22px}
+  .search{
+    width:100%; background:var(--bg2); border:1px solid var(--line); border-radius:12px;
+    color:var(--text); font-size:15px; padding:11px 14px; font-family:var(--sans);
+  }
+  .search:focus{outline:none; border-color:var(--faint)}
+  .bar{display:flex; align-items:center; gap:8px; margin-top:12px}
+  .filters{display:flex; flex-wrap:wrap; gap:6px; flex:1}
+  .fc{
+    border:1px solid var(--line); background:transparent; color:var(--muted);
+    font-size:13px; font-family:var(--sans); padding:6px 12px; border-radius:20px; cursor:pointer;
+    display:flex; align-items:center; gap:6px; transition:background .12s ease,color .12s ease,border-color .12s ease;
+  }
+  .fc .dot{width:8px; height:8px; border-radius:50%}
+  .fc[aria-pressed=true]{background:var(--accent); color:var(--accent-ink); border-color:var(--accent); font-weight:600; box-shadow:0 0 14px rgba(255,201,30,.32)}
+  .fc .n{color:var(--faint); font-size:11.5px}
+
+  .dice{
+    flex:none; width:44px; height:38px; border-radius:12px; border:1px solid var(--accent);
+    background:var(--bg2); color:var(--accent); font-size:19px; cursor:pointer; line-height:1;
+    display:flex; align-items:center; justify-content:center; transition:transform .1s ease, box-shadow .15s ease;
+  }
+  .dice:active{transform:scale(.88); box-shadow:0 0 16px rgba(255,201,30,.5)}
+
+  .views{display:flex; gap:4px; margin-top:14px; background:var(--bg2); border:1px solid var(--line); border-radius:12px; padding:4px}
+  .view{
+    flex:1; text-align:center; border:none; background:transparent; color:var(--muted);
+    font-size:14px; font-weight:600; font-family:var(--sans); padding:8px; border-radius:9px; cursor:pointer;
+  }
+  .view[aria-pressed=true]{background:var(--card-hi); color:var(--accent)}
+
+  /* ---- list ---- */
+  ul{list-style:none; margin:20px 0 0; padding:0}
+  .item{
+    background:var(--card); border:1px solid var(--line); border-radius:14px;
+    padding:13px 14px; margin-bottom:10px; display:flex; align-items:flex-start; gap:12px;
+    animation:pop .22s ease;
+  }
+  @keyframes pop{from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none}}
+  .item.flash{animation:flash 1.1s ease}
+  @keyframes flash{0%,100%{background:var(--card)} 25%{background:var(--card-hi); border-color:var(--faint)}}
+  .item.seen .title{text-decoration:line-through; text-decoration-color:var(--faint); color:var(--muted)}
+
+  .check{
+    flex:none; width:26px; height:26px; margin-top:2px; border-radius:50%;
+    border:2px solid var(--line); background:transparent; cursor:pointer; position:relative;
+    transition:border-color .12s ease, background .12s ease;
+  }
+  .item.seen .check{background:var(--accent); border-color:var(--accent); box-shadow:0 0 11px rgba(255,201,30,.45)}
+  .check::after{
+    content:""; position:absolute; left:7px; top:3px; width:6px; height:11px;
+    border:solid var(--accent-ink); border-width:0 2px 2px 0; transform:rotate(45deg) scale(0);
+    transition:transform .15s ease;
+  }
+  .item.seen .check::after{transform:rotate(45deg) scale(1)}
+
+  .body{flex:1; min-width:0}
+  .title{font-family:var(--serif); font-size:17.5px; line-height:1.3; word-break:break-word}
+  .meta{display:flex; align-items:center; gap:8px; margin-top:5px; flex-wrap:wrap}
+  .tag{font-size:11px; font-weight:700; letter-spacing:.4px; text-transform:uppercase; display:flex; align-items:center; gap:5px}
+  .tag .dot{width:7px; height:7px; border-radius:50%}
+  .note{color:var(--muted); font-size:13.5px; margin-top:5px; word-break:break-word}
+  .when{color:var(--faint); font-size:11.5px}
+
+  .del{
+    flex:none; border:none; background:transparent; color:var(--faint); font-size:20px;
+    cursor:pointer; padding:0 2px; line-height:1; margin-top:2px;
+  }
+  .del:active{color:var(--tv)}
+
+  /* ---- empty ---- */
+  .empty{text-align:center; color:var(--muted); padding:48px 20px; font-size:15px}
+  .empty .big{font-family:var(--serif); font-size:20px; color:var(--text); margin-bottom:6px}
+
+  /* ---- footer: backup ---- */
+  .foot{margin-top:36px; text-align:center; display:flex; gap:10px; justify-content:center}
+  .foot button{
+    background:transparent; border:none; color:var(--faint); font-size:12.5px;
+    font-family:var(--sans); cursor:pointer; text-decoration:underline; text-underline-offset:3px;
+  }
+  .foot button:active{color:var(--text)}
+
+  /* ---- toast ---- */
+  .toast{
+    position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom)); transform:translateX(-50%) translateY(20px);
+    background:var(--accent); color:var(--accent-ink); font-size:14px; font-weight:600;
+    padding:11px 18px; border-radius:24px; opacity:0; pointer-events:none;
+    transition:opacity .2s ease, transform .2s ease; z-index:50; max-width:88%;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+  @media(prefers-reduced-motion:reduce){*{animation:none!important; transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>The&nbsp;List <em>·</em></h1>
+    <div class="tally" id="tally"></div>
+  </header>
+
+  <!-- add -->
+  <div class="add">
+    <div class="add-row">
+      <input type="text" id="title" placeholder="Add a film, book, album…" autocomplete="off" enterkeyhint="done">
+      <button class="btn btn-add" id="addBtn" disabled>Add</button>
+    </div>
+    <input type="text" class="note-in" id="note" placeholder="note (optional) — why, who recommended it, mood…" autocomplete="off">
+    <div class="type-pick" id="typePick"></div>
+  </div>
+
+  <!-- controls -->
+  <div class="controls">
+    <input type="text" class="search" id="search" placeholder="Search the list…" autocomplete="off">
+    <div class="bar">
+      <div class="filters" id="filters"></div>
+      <button class="dice" id="dice" title="Pick one for me">🎲</button>
+    </div>
+    <div class="views">
+      <button class="view" id="viewNext" aria-pressed="true">Up next</button>
+      <button class="view" id="viewSeen" aria-pressed="false">Seen</button>
+    </div>
+  </div>
+
+  <ul id="list"></ul>
+
+  <div class="foot">
+    <button id="exportBtn">Back up list</button>
+    <button id="importBtn">Restore</button>
+    <input type="file" id="importFile" accept="application/json,.json" hidden>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var TYPES = [
+    {id:"film",    label:"Film",        color:"#e0685a"},
+    {id:"tv",      label:"TV",          color:"#e5883a"},
+    {id:"doc",     label:"Documentary", color:"#4fa896"},
+    {id:"book",    label:"Book",        color:"#8faa4e"},
+    {id:"album",   label:"Album",       color:"#b083cf"},
+    {id:"podcast", label:"Podcast",     color:"#6f93c9"},
+    {id:"game",    label:"Game",        color:"#d67aa0"},
+    {id:"other",   label:"Other",       color:"#9a8b7a"}
+  ];
+  var typeMap = {};
+  TYPES.forEach(function(t){ typeMap[t.id] = t; });
+
+  var KEY = "the-list-v1";
+  var items = [];
+  var state = { view:"next", filter:"all", search:"", pendingType:"film" };
+
+  /* ---------- storage (guarded so it still runs in preview sandboxes) ---------- */
+  function load(){
+    try{
+      var raw = localStorage.getItem(KEY);
+      items = raw ? JSON.parse(raw) : [];
+    }catch(e){ items = []; }
+  }
+  function save(){
+    try{ localStorage.setItem(KEY, JSON.stringify(items)); }
+    catch(e){ toast("Couldn't save — storage is blocked here"); }
+  }
+
+  /* ---------- helpers ---------- */
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+  function esc(s){ return String(s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  }); }
+  function ago(ts){
+    if(!ts) return "";
+    var d = Math.floor((Date.now()-ts)/86400000);
+    if(d<=0) return "today";
+    if(d===1) return "yesterday";
+    if(d<7) return d+" days ago";
+    if(d<30) return Math.floor(d/7)+"w ago";
+    if(d<365) return Math.floor(d/30)+"mo ago";
+    return Math.floor(d/365)+"y ago";
+  }
+  var toastT;
+  function toast(msg){
+    var el = document.getElementById("toast");
+    el.textContent = msg; el.classList.add("show");
+    clearTimeout(toastT);
+    toastT = setTimeout(function(){ el.classList.remove("show"); }, 2200);
+  }
+
+  /* ---------- build the static chip rows ---------- */
+  function buildTypePicker(){
+    var wrap = document.getElementById("typePick");
+    wrap.innerHTML = "";
+    TYPES.forEach(function(t){
+      var b = document.createElement("button");
+      b.className = "tp"; b.dataset.type = t.id;
+      b.setAttribute("aria-pressed", t.id===state.pendingType ? "true":"false");
+      b.innerHTML = '<span class="dot" style="background:'+t.color+'"></span>'+t.label;
+      if(t.id===state.pendingType) b.style.background = t.color;
+      b.onclick = function(){
+        state.pendingType = t.id;
+        wrap.querySelectorAll(".tp").forEach(function(x){
+          var on = x.dataset.type===t.id;
+          x.setAttribute("aria-pressed", on?"true":"false");
+          x.style.background = on ? typeMap[x.dataset.type].color : "transparent";
+        });
+      };
+      wrap.appendChild(b);
+    });
+  }
+
+  function buildFilters(){
+    var wrap = document.getElementById("filters");
+    wrap.innerHTML = "";
+    var all = mk("all", "All", null);
+    wrap.appendChild(all);
+    TYPES.forEach(function(t){ wrap.appendChild(mk(t.id, t.label, t.color)); });
+
+    function mk(id, label, color){
+      var b = document.createElement("button");
+      b.className = "fc"; b.dataset.f = id;
+      b.setAttribute("aria-pressed", state.filter===id ? "true":"false");
+      var dot = color ? '<span class="dot" style="background:'+color+'"></span>' : "";
+      b.innerHTML = dot + label + ' <span class="n" data-count="'+id+'"></span>';
+      b.onclick = function(){
+        state.filter = id;
+        wrap.querySelectorAll(".fc").forEach(function(x){
+          x.setAttribute("aria-pressed", x.dataset.f===id ? "true":"false");
+        });
+        render();
+      };
+      return b;
+    }
+  }
+
+  /* ---------- filtering ---------- */
+  function visible(){
+    var wantSeen = state.view==="seen";
+    var q = state.search.trim().toLowerCase();
+    return items.filter(function(it){
+      if(!!it.seen !== wantSeen) return false;
+      if(state.filter!=="all" && it.type!==state.filter) return false;
+      if(q){
+        var hay = (it.title+" "+(it.note||"")).toLowerCase();
+        if(hay.indexOf(q)===-1) return false;
+      }
+      return true;
+    }).sort(function(a,b){
+      return wantSeen ? (b.seenAt||0)-(a.seenAt||0) : (b.added||0)-(a.added||0);
+    });
+  }
+
+  /* ---------- render ---------- */
+  function render(){
+    var unseen = items.filter(function(i){ return !i.seen; }).length;
+    var seen = items.length - unseen;
+    document.getElementById("tally").innerHTML =
+      '<b>'+unseen+'</b> to go &nbsp;·&nbsp; <b>'+seen+'</b> done';
+
+    // filter counts (based on current view)
+    var wantSeen = state.view==="seen";
+    var counts = {all:0}; TYPES.forEach(function(t){ counts[t.id]=0; });
+    items.forEach(function(it){
+      if(!!it.seen===wantSeen){ counts.all++; counts[it.type]=(counts[it.type]||0)+1; }
+    });
+    document.querySelectorAll("[data-count]").forEach(function(el){
+      var c = counts[el.getAttribute("data-count")]||0;
+      el.textContent = c ? c : "";
+    });
+
+    var list = document.getElementById("list");
+    var rows = visible();
+    list.innerHTML = "";
+
+    if(rows.length===0){
+      list.innerHTML = emptyState(wantSeen);
+      return;
+    }
+
+    rows.forEach(function(it){
+      var t = typeMap[it.type] || typeMap.other;
+      var li = document.createElement("li");
+      li.className = "item" + (it.seen ? " seen":"");
+      li.dataset.id = it.id;
+      var when = it.seen
+        ? '<span class="when">seen '+ago(it.seenAt)+'</span>'
+        : '<span class="when">added '+ago(it.added)+'</span>';
+      li.innerHTML =
+        '<button class="check" aria-label="mark seen"></button>' +
+        '<div class="body">' +
+          '<div class="title">'+esc(it.title)+'</div>' +
+          '<div class="meta">' +
+            '<span class="tag"><span class="dot" style="background:'+t.color+'"></span>'+t.label+'</span>' +
+            when +
+          '</div>' +
+          (it.note ? '<div class="note">'+esc(it.note)+'</div>' : '') +
+        '</div>' +
+        '<button class="del" aria-label="delete">×</button>';
+
+      li.querySelector(".check").onclick = function(){ toggleSeen(it.id); };
+      li.querySelector(".del").onclick = function(){ remove(it.id); };
+      list.appendChild(li);
+    });
+  }
+
+  function emptyState(wantSeen){
+    if(wantSeen){
+      return '<div class="empty"><div class="big">Nothing crossed off yet</div>'+
+             'Tap the circle on an item when you\'ve watched, read, or heard it.</div>';
+    }
+    if(items.length===0){
+      return '<div class="empty"><div class="big">Your list is empty</div>'+
+             'Add the first thing you\'re curious about up top.</div>';
+    }
+    return '<div class="empty"><div class="big">Nothing here</div>'+
+           'No matches for this filter or search.</div>';
+  }
+
+  /* ---------- actions ---------- */
+  function add(){
+    var titleEl = document.getElementById("title");
+    var noteEl = document.getElementById("note");
+    var title = titleEl.value.trim();
+    if(!title) return;
+    items.push({
+      id:uid(), title:title, type:state.pendingType,
+      note:noteEl.value.trim(), seen:false, added:Date.now(), seenAt:null
+    });
+    save();
+    titleEl.value = ""; noteEl.value = "";
+    document.getElementById("addBtn").disabled = true;
+    if(state.view!=="next"){ setView("next"); } else { render(); }
+    titleEl.focus();
+  }
+
+  function toggleSeen(id){
+    var it = items.find(function(x){ return x.id===id; });
+    if(!it) return;
+    it.seen = !it.seen;
+    it.seenAt = it.seen ? Date.now() : null;
+    save();
+    toast(it.seen ? "Marked as seen ✓" : "Back on the list");
+    render();
+  }
+
+  function remove(id){
+    var it = items.find(function(x){ return x.id===id; });
+    if(!it) return;
+    if(!confirm('Remove "'+it.title+'" for good?')) return;
+    items = items.filter(function(x){ return x.id!==id; });
+    save(); render();
+  }
+
+  function pickRandom(){
+    var pool = visible().filter(function(i){ return !i.seen; });
+    if(state.view==="seen") pool = []; // dice only picks from things to do
+    if(pool.length===0){
+      toast(state.filter==="all" ? "Add something first!" : "Nothing in that mood yet");
+      return;
+    }
+    var choice = pool[Math.floor(Math.random()*pool.length)];
+    if(state.view!=="next"){ setView("next"); }
+    render();
+    setTimeout(function(){
+      var el = document.querySelector('.item[data-id="'+choice.id+'"]');
+      if(el){
+        el.classList.add("flash");
+        el.scrollIntoView({behavior:"smooth", block:"center"});
+      }
+      toast("Tonight: " + choice.title);
+    }, 40);
+  }
+
+  function setView(v){
+    state.view = v;
+    document.getElementById("viewNext").setAttribute("aria-pressed", v==="next");
+    document.getElementById("viewSeen").setAttribute("aria-pressed", v==="seen");
+    render();
+  }
+
+  /* ---------- backup ---------- */
+  function exportList(){
+    if(items.length===0){ toast("Nothing to back up yet"); return; }
+    var blob = new Blob([JSON.stringify(items,null,2)], {type:"application/json"});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "the-list-backup-" + new Date().toISOString().slice(0,10) + ".json";
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+    toast("Backup file saved");
+  }
+  function importList(file){
+    var r = new FileReader();
+    r.onload = function(){
+      try{
+        var data = JSON.parse(r.result);
+        if(!Array.isArray(data)) throw 0;
+        var byId = {}; items.forEach(function(i){ byId[i.id]=true; });
+        var added = 0;
+        data.forEach(function(i){
+          if(i && i.title && !byId[i.id]){ items.push(i); added++; }
+        });
+        save(); render();
+        toast(added ? ("Restored "+added+" item"+(added>1?"s":"")) : "Already up to date");
+      }catch(e){ toast("That file didn't look right"); }
+    };
+    r.readAsText(file);
+  }
+
+  /* ---------- wire up ---------- */
+  function init(){
+    load();
+    buildTypePicker();
+    buildFilters();
+
+    var titleEl = document.getElementById("title");
+    titleEl.addEventListener("input", function(){
+      document.getElementById("addBtn").disabled = titleEl.value.trim()==="";
+    });
+    titleEl.addEventListener("keydown", function(e){ if(e.key==="Enter") add(); });
+    document.getElementById("note").addEventListener("keydown", function(e){ if(e.key==="Enter") add(); });
+    document.getElementById("addBtn").onclick = add;
+
+    var searchEl = document.getElementById("search");
+    searchEl.addEventListener("input", function(){ state.search = searchEl.value; render(); });
+
+    document.getElementById("dice").onclick = pickRandom;
+    document.getElementById("viewNext").onclick = function(){ setView("next"); };
+    document.getElementById("viewSeen").onclick = function(){ setView("seen"); };
+
+    document.getElementById("exportBtn").onclick = exportList;
+    document.getElementById("importBtn").onclick = function(){ document.getElementById("importFile").click(); };
+    document.getElementById("importFile").onchange = function(e){
+      if(e.target.files[0]) importList(e.target.files[0]);
+      e.target.value = "";
+    };
+
+    render();
+  }
+
+  init();
+})();
+</script>
+<script>
+if('serviceWorker' in navigator){
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('sw.js').catch(function(){});
+  });
+}
+</script>
+</body>
+</html>
